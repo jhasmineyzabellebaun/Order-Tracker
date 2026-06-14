@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Tracker</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f5f5f5; --surface: #ffffff; --surface2: #f0f0f0;
+  --border: #e0e0e0; --border2: #cccccc;
+  --text: #1a1a1a; --text2: #555555; --text3: #888888;
+  --blue-bg: #e8f0fe; --blue-text: #1a56db; --blue-border: #a4c0f4;
+  --green-bg: #e6f4ea; --green-text: #1e7e34;
+  --amber-bg: #fff8e1; --amber-text: #b45309; --amber-star: #f59e0b;
+  --red-bg: #fdecea; --red-text: #c0392b;
+  --purple-bg: #ede9fe; --purple-text: #6d28d9;
+  --radius: 8px; --radius-lg: 12px;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+
+/* AUTH SCREEN */
+#auth-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg); }
+.auth-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 32px 28px; width: 360px; max-width: calc(100vw - 32px); box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+.auth-logo { text-align: center; margin-bottom: 24px; }
+.auth-logo .logo-title { font-size: 20px; font-weight: 700; color: var(--text); }
+.auth-logo .logo-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+.auth-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.auth-tab { flex: 1; padding: 9px; text-align: center; font-size: 13px; font-weight: 500; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; border-top: none; border-left: none; border-right: none; }
+.auth-tab.active { color: var(--blue-text); border-bottom-color: var(--blue-text); }
+.auth-field { margin-bottom: 14px; }
+.auth-field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 5px; }
+.auth-field input { width: 100%; padding: 9px 12px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; color: var(--text); background: var(--surface); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.auth-field input:focus { border-color: var(--blue-border); box-shadow: 0 0 0 3px rgba(164,192,244,0.3); }
+.auth-error { font-size: 12px; color: var(--red-text); background: var(--red-bg); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 12px; display: none; }
+.auth-btn { width: 100%; padding: 10px; background: #1a56db; color: #fff; border: none; border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 4px; transition: background 0.12s; }
+.auth-btn:hover { background: #1447c0; }
+
+/* TOPBAR */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0; position: sticky; top: 0; z-index: 50; }
+.topbar-inner { max-width: 1100px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; height: 52px; }
+.app-title { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.user-chip { font-size: 12px; color: var(--text2); background: var(--surface2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; display: flex; align-items: center; gap: 6px; }
+.user-chip .role-badge { font-size: 10px; font-weight: 700; background: var(--blue-bg); color: var(--blue-text); border-radius: 999px; padding: 1px 6px; }
+.user-chip .role-badge.admin { background: var(--amber-bg); color: var(--amber-text); }
+
+/* TABS */
+.tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); }
+.tabs-inner { max-width: 1100px; margin: 0 auto; padding: 0 20px; display: flex; gap: 0; }
+.tab { padding: 11px 18px; font-size: 13px; font-weight: 500; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.12s; background: none; border-top: none; border-left: none; border-right: none; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--blue-text); border-bottom-color: var(--blue-text); }
+
+.container { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+/* STATS */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; }
+.stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.stat-val { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; }
+.stat-card.imp .stat-val { color: var(--amber-star); }
+.stat-card.csr .stat-val { color: var(--red-text); }
+.stat-card.des .stat-val { color: var(--blue-text); }
+.stat-card.ntk .stat-val { color: var(--purple-text); }
+
+/* TOOLBAR */
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.search-wrap { position: relative; flex: 1; min-width: 180px; }
+.search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; }
+#search { width: 100%; padding: 8px 10px 8px 34px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; background: var(--surface); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+#search:focus { border-color: var(--blue-border); box-shadow: 0 0 0 3px rgba(164,192,244,0.3); }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border2); background: var(--surface); color: var(--text); white-space: nowrap; transition: background 0.12s; }
+.btn:hover { background: var(--surface2); }
+.btn.primary { background: #1a56db; color: #fff; border-color: #1a56db; }
+.btn.primary:hover { background: #1447c0; }
+.btn.danger { color: var(--red-text); border-color: #f5c6c6; }
+.btn.danger:hover { background: var(--red-bg); }
+
+/* FILTERS */
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+.filter-label { font-size: 12px; color: var(--text3); margin-right: 2px; }
+.pill { padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); transition: all 0.12s; }
+.pill:hover { background: var(--surface2); }
+.pill.active { background: var(--blue-bg); color: var(--blue-text); border-color: var(--blue-border); }
+
+/* TABLE */
+.table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+thead th { background: var(--surface2); padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
+thead th:hover { color: var(--text); }
+.sort-ic { margin-left: 3px; font-size: 10px; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #fafafa; }
+tbody tr.imp-row { background: #fffbf0; }
+tbody tr.imp-row:hover { background: #fff6dd; }
+td { padding: 9px 12px; vertical-align: middle; color: var(--text); font-size: 13px; }
+td.order-no { font-weight: 600; }
+td.ticket-no { font-family: 'Courier New', monospace; font-size: 12px; color: var(--text2); }
+td.date-cell { font-size: 11px; color: var(--text3); }
+
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.badge-none { background: var(--green-bg); color: var(--green-text); }
+.badge-minor { background: var(--amber-bg); color: var(--amber-text); }
+.badge-major { background: var(--red-bg); color: var(--red-text); }
+.badge-noticket { background: var(--purple-bg); color: var(--purple-text); }
+
+.star-btn { background: none; border: none; cursor: pointer; font-size: 18px; color: #ccc; padding: 2px 6px; border-radius: 4px; transition: color 0.12s, background 0.12s; line-height: 1; }
+.star-btn:hover { background: var(--amber-bg); color: var(--amber-star); }
+.star-btn.on { color: var(--amber-star); }
+
+.row-actions { display: flex; gap: 4px; }
+.icon-btn { background: none; border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 8px; cursor: pointer; color: var(--text3); font-size: 11px; display: inline-flex; align-items: center; gap: 4px; transition: all 0.12s; }
+.icon-btn:hover { background: var(--surface2); color: var(--text); }
+.icon-btn.del:hover { background: var(--red-bg); color: var(--red-text); border-color: #f5c6c6; }
+
+.empty-state { text-align: center; padding: 48px 20px; color: var(--text3); font-size: 14px; }
+.empty-state .empty-icon { font-size: 32px; margin-bottom: 10px; }
+
+/* HISTORY */
+.history-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+.history-header h3 { font-size: 15px; font-weight: 600; }
+.date-nav { display: flex; align-items: center; gap: 8px; }
+.date-nav input[type="date"] { padding: 7px 10px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; background: var(--surface); color: var(--text); outline: none; }
+.date-nav input[type="date"]:focus { border-color: var(--blue-border); }
+.day-group { margin-bottom: 24px; }
+.day-label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 0 6px; border-bottom: 1px solid var(--border); margin-bottom: 0; display: flex; align-items: center; justify-content: space-between; }
+.day-count { font-size: 11px; font-weight: 500; color: var(--text3); background: var(--surface2); border-radius: 999px; padding: 2px 8px; }
+.history-summary { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 6px; }
+.hs-chip { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+
+/* ADMIN TAB */
+.admin-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px; }
+.admin-section h4 { font-size: 14px; font-weight: 600; margin-bottom: 14px; color: var(--text); }
+.user-table { width: 100%; border-collapse: collapse; }
+.user-table th { background: var(--surface2); padding: 8px 12px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+.user-table td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid var(--border); }
+.user-table tr:last-child td { border-bottom: none; }
+
+/* MODAL */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; }
+.overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 24px; width: 400px; max-width: calc(100vw - 32px); box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.modal-header h3 { font-size: 16px; font-weight: 600; }
+.close-btn { background: none; border: none; cursor: pointer; font-size: 20px; color: var(--text3); padding: 2px 6px; border-radius: 4px; }
+.close-btn:hover { background: var(--surface2); }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 5px; }
+.field input, .field select { width: 100%; padding: 9px 12px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; color: var(--text); background: var(--surface); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.field input:focus, .field select:focus { border-color: var(--blue-border); box-shadow: 0 0 0 3px rgba(164,192,244,0.3); }
+.check-field { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.check-field input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #1a56db; }
+.check-field label { font-size: 13px; color: var(--text); cursor: pointer; }
+.modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+
+/* TOAST */
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px); background: #1a1a1a; color: #fff; padding: 10px 20px; border-radius: 999px; font-size: 13px; font-weight: 500; opacity: 0; transition: all 0.25s; z-index: 300; white-space: nowrap; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+th:nth-child(1) { width: 95px; }
+th:nth-child(2) { width: 115px; }
+th:nth-child(3) { width: 105px; }
+th:nth-child(4) { width: 115px; }
+th:nth-child(5) { width: 50px; text-align: center; }
+th:nth-child(6) { width: 100px; }
+th:nth-child(7) { width: 88px; }
+th.date-col { width: 90px; }
+
+@media (max-width: 640px) {
+  .container { padding: 14px 12px; }
+  .topbar-inner { padding: 0 14px; }
+  table { table-layout: auto; }
+  td, thead th { padding: 8px 8px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- FIREBASE SETUP NOTICE (remove after configuring) -->
+<div id="firebase-notice" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;padding:32px;max-width:480px;width:calc(100%-32px);box-shadow:0 8px 40px rgba(0,0,0,0.2)">
+    <div style="font-size:22px;font-weight:700;margin-bottom:8px">🔧 Firebase Setup Required</div>
+    <p style="color:#555;font-size:14px;margin-bottom:16px">To share data with your friends, you need a free Firebase project. It only takes 3 minutes:</p>
+    <ol style="font-size:13px;color:#333;line-height:2;padding-left:20px">
+      <li>Go to <a href="https://console.firebase.google.com" target="_blank" style="color:#1a56db">console.firebase.google.com</a></li>
+      <li>Click <strong>Add project</strong> → give it any name → Continue</li>
+      <li>In the left menu click <strong>Realtime Database</strong> → Create database → Start in <strong>test mode</strong></li>
+      <li>Click the ⚙️ gear icon → <strong>Project settings</strong> → scroll to <em>Your apps</em> → click <strong>&lt;/&gt;</strong> (Web)</li>
+      <li>Copy the <code>firebaseConfig</code> values into this file (replace the placeholders near the top of the &lt;script&gt;)</li>
+    </ol>
+    <button onclick="document.getElementById('firebase-notice').style.display='none'" style="margin-top:16px;width:100%;padding:10px;background:#1a56db;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Got it, I'll set it up</button>
+  </div>
+</div>
+<script>
+  // Show notice if still using placeholder config
+  if (document.currentScript) {
+    window.addEventListener('DOMContentLoaded', () => {
+      const scripts = document.querySelectorAll('script[type="module"]');
+      // Check via fetch attempt is handled by Firebase itself; notice shown below
+    });
+  }
+</script>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="logo-title">📋 Order Tracker</div>
+      <div class="logo-sub">Sign in to your account</div>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login-btn" onclick="switchAuthTab('login')">Sign in</button>
+      <button class="auth-tab" id="tab-signup-btn" onclick="switchAuthTab('signup')">Create account</button>
+    </div>
+    <div id="auth-error" class="auth-error"></div>
+    <!-- LOGIN -->
+    <div id="login-form">
+      <div class="auth-field"><label>Username</label><input type="text" id="login-user" placeholder="Your username" autocomplete="username"></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="login-pass" placeholder="Your password" autocomplete="current-password"></div>
+      <button class="auth-btn" onclick="doLogin()">Sign in</button>
+    </div>
+    <!-- SIGNUP -->
+    <div id="signup-form" style="display:none">
+      <div class="auth-field"><label>Username</label><input type="text" id="signup-user" placeholder="Choose a username" autocomplete="username"></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="signup-pass" placeholder="Choose a password" autocomplete="new-password"></div>
+      <div class="auth-field"><label>Confirm password</label><input type="password" id="signup-pass2" placeholder="Repeat password" autocomplete="new-password"></div>
+      <button class="auth-btn" onclick="doSignup()">Create account</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP (hidden until logged in) -->
+<div id="app" style="display:none">
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span class="app-title">📋 Order Tracker</span>
+    <div class="topbar-right">
+      <span id="today-label" style="font-size:12px;color:var(--text3)"></span>
+      <div class="user-chip">
+        <span id="user-display"></span>
+        <span id="role-badge" class="role-badge">member</span>
+      </div>
+      <button class="btn" style="padding:5px 10px;font-size:12px" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tabs-inner">
+    <button class="tab active" onclick="switchTab('today')">Today</button>
+    <button class="tab" onclick="switchTab('history')">History</button>
+    <button class="tab" id="tab-admin-btn" style="display:none" onclick="switchTab('admin')">👑 Admin</button>
+  </div>
+</div>
+
+<!-- TODAY TAB -->
+<div id="tab-today" class="container">
+  <div class="stats-row" id="stats"></div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search" placeholder="Search order or ticket…" oninput="render()">
+    </div>
+    <button class="btn primary" onclick="openAdd()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+      Add entry
+    </button>
+    <button class="btn" onclick="exportCSV('today')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export today
+    </button>
+    <button class="btn danger" onclick="confirmClear()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      Clear today
+    </button>
+  </div>
+
+  <div class="filter-row">
+    <span class="filter-label">Filter:</span>
+    <button class="pill active" data-f="all" onclick="setFilter('all')">All</button>
+    <button class="pill" data-f="important" onclick="setFilter('important')">★ Important</button>
+    <button class="pill" data-f="csr" onclick="setFilter('csr')">CSR errors</button>
+    <button class="pill" data-f="designer" onclick="setFilter('designer')">Designer errors</button>
+    <button class="pill" data-f="clean" onclick="setFilter('clean')">No errors</button>
+    <button class="pill" data-f="noticket" onclick="setFilter('noticket')">No ticket needed</button>
+  </div>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('order')">Order # <span class="sort-ic" id="s-order"></span></th>
+          <th onclick="sortBy('ticket')">Ticket # <span class="sort-ic" id="s-ticket"></span></th>
+          <th onclick="sortBy('brand')">Brand <span class="sort-ic" id="s-brand"></span></th>
+          <th onclick="sortBy('csr')">CSR error <span class="sort-ic" id="s-csr"></span></th>
+          <th onclick="sortBy('designer')">Designer error <span class="sort-ic" id="s-designer"></span></th>
+          <th onclick="sortBy('important')" style="text-align:center">★ <span class="sort-ic" id="s-important"></span></th>
+          <th onclick="sortBy('noticket')">No ticket <span class="sort-ic" id="s-noticket"></span></th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- HISTORY TAB -->
+<div id="tab-history" class="container" style="display:none">
+  <div class="history-header">
+    <h3>Daily history</h3>
+    <div class="date-nav">
+      <label style="font-size:12px;color:var(--text3)">Jump to date:</label>
+      <input type="date" id="date-jump" onchange="jumpToDate()">
+      <button class="btn" onclick="exportCSV('all')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export all
+      </button>
+    </div>
+  </div>
+  <div id="history-body"></div>
+</div>
+
+<!-- ADMIN TAB -->
+<div id="tab-admin" class="container" style="display:none">
+  <div class="admin-section">
+    <h4>👥 Registered Users</h4>
+    <div id="admin-users-table"></div>
+  </div>
+  <div class="admin-section">
+    <h4>📊 All Entries (All Users)</h4>
+    <div id="admin-all-entries"></div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- Entry Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Add entry</h3>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field"><label>Order number *</label><input type="text" id="f-order" placeholder="e.g. 8812345678"></div>
+    <div class="field"><label>Ticket number *</label><input type="text" id="f-ticket" placeholder="e.g. 1235613"></div>
+    <div class="field"><label>Brand</label>
+      <select id="f-brand">
+        <option value="">— Select brand —</option>
+        <option>Air Fresheners Now</option>
+        <option>All Signs Today</option>
+        <option>Australia Neon Signs</option>
+        <option>Australia Promo Now</option>
+        <option>Bobble Heads Now</option>
+        <option>Bottle Openers Now</option>
+        <option>Bottled Water Now</option>
+        <option>Challenge Coin Now</option>
+        <option>Custom Aprons Now</option>
+        <option>Custom Awards Now</option>
+        <option>Custom Banners Now</option>
+        <option>Custom Beanies Now</option>
+        <option>Custom Canvas Now</option>
+        <option>Custom Coasters Now</option>
+        <option>Custom Cups Now</option>
+        <option>Custom Flags Now</option>
+        <option>Custom Flying Discs</option>
+        <option>Custom Hats Now</option>
+        <option>Custom Keychain Now</option>
+        <option>Custom Magnets Now</option>
+        <option>Custom Napkins Now</option>
+        <option>Custom Paddles Now</option>
+        <option>Custom Patch</option>
+        <option>Custom Patch Factory</option>
+        <option>Custom Phone Wallets Now</option>
+        <option>Custom Poly Mailers</option>
+        <option>Custom Pro Prints</option>
+        <option>Custom Promo Now CA</option>
+        <option>Custom Promo Now UK</option>
+        <option>Custom Ribbons Now</option>
+        <option>Custom Shoe Charm</option>
+        <option>Custom Shot Glass Now</option>
+        <option>Custom Socks Now</option>
+        <option>Custom Stickers Now</option>
+        <option>Custom T-Shirt Today</option>
+        <option>Custom Tees Today</option>
+        <option>Custom Towels Now</option>
+        <option>Hand Fans Now</option>
+        <option>Imprint Now</option>
+        <option>Imprint Now AU</option>
+        <option>Imprint Now CA</option>
+        <option>Imprint Now DE</option>
+        <option>Imprint Now ES</option>
+        <option>Imprint Now FR</option>
+        <option>Imprint Now IT</option>
+        <option>Imprint Now NL</option>
+        <option>Imprint Now NZ</option>
+        <option>Imprint Now UK</option>
+        <option>Lapel Pin Now</option>
+        <option>Mouse Pads Now</option>
+        <option>Neon Signs Now</option>
+        <option>Neon Signs Now CA</option>
+        <option>Neon Signs Now UK</option>
+        <option>Stealth Mode Three</option>
+        <option>Stealth Patches</option>
+        <option>Stealth Pins</option>
+        <option>Stealth Promo Co</option>
+        <option>Swag Boxes Now</option>
+        <option>Table Covers Now</option>
+        <option>Tote Bags Now</option>
+        <option>Trade Show Today</option>
+        <option>Webcam Covers Now</option>
+      </select>
+    </div>
+    <div class="field"><label>CSR error</label>
+      <select id="f-csr"><option value="none">None</option><option value="minor">Minor</option><option value="major">Major</option></select>
+    </div>
+    <div class="field"><label>Designer error</label>
+      <select id="f-designer"><option value="none">None</option><option value="minor">Minor</option><option value="major">Major</option></select>
+    </div>
+    <div class="check-field"><input type="checkbox" id="f-important"><label for="f-important">Mark as important</label></div>
+    <div class="check-field"><input type="checkbox" id="f-noticket"><label for="f-noticket">No ticket needed</label></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveEntry()">Save entry</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+// ─── FIREBASE SETUP ─────────────────────────────────────────────────────────
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getDatabase, ref, set, get, onValue, remove, child }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDemo-ReplaceWithYours",
+  authDomain: "your-project.firebaseapp.com",
+  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+  projectId: "your-project",
+  storageBucket: "your-project.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000000:web:0000000000000000"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+// ─── ADMIN USERNAME (you are the admin) ─────────────────────────────────────
+const ADMIN_USERNAME = 'jhasmine';
+const SESSION_KEY = 'ot_session_v1';
+
+// ─── SESSION STATE ──────────────────────────────────────────────────────────
+let currentUser = null;   // { username, role }
+let data = [];
+let nextId = 1;
+let editId = null;
+let sortCol = 'order', sortDir = 1;
+let activeFilter = 'all';
+let activeTab = 'today';
+
+// ─── USER STORE (Firebase) ───────────────────────────────────────────────────
+async function getUsers() {
+  try {
+    const snap = await get(ref(db, 'users'));
+    return snap.exists() ? snap.val() : {};
+  } catch(e) { return {}; }
+}
+async function saveUsers(users) {
+  await set(ref(db, 'users'), users);
+}
+
+// ─── AUTH FLOW ──────────────────────────────────────────────────────────────
+function switchAuthTab(t) {
+  document.getElementById('login-form').style.display  = t === 'login'  ? '' : 'none';
+  document.getElementById('signup-form').style.display = t === 'signup' ? '' : 'none';
+  document.getElementById('tab-login-btn').classList.toggle('active', t === 'login');
+  document.getElementById('tab-signup-btn').classList.toggle('active', t === 'signup');
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function doLogin() {
+  const username = document.getElementById('login-user').value.trim().toLowerCase();
+  const password = document.getElementById('login-pass').value;
+  if (!username || !password) { showAuthError('Please enter username and password.'); return; }
+  const users = await getUsers();
+  if (!users[username]) { showAuthError('Username not found.'); return; }
+  if (users[username].password !== btoa(password)) { showAuthError('Incorrect password.'); return; }
+  startSession(username);
+}
+
+async function doSignup() {
+  const username = document.getElementById('signup-user').value.trim().toLowerCase();
+  const pass     = document.getElementById('signup-pass').value;
+  const pass2    = document.getElementById('signup-pass2').value;
+  if (!username) { showAuthError('Username is required.'); return; }
+  if (username.length < 3) { showAuthError('Username must be at least 3 characters.'); return; }
+  if (!pass) { showAuthError('Password is required.'); return; }
+  if (pass.length < 4) { showAuthError('Password must be at least 4 characters.'); return; }
+  if (pass !== pass2) { showAuthError('Passwords do not match.'); return; }
+  const users = await getUsers();
+  if (users[username]) { showAuthError('That username is already taken.'); return; }
+  users[username] = { password: btoa(pass), createdAt: Date.now() };
+  await saveUsers(users);
+  showAuthError('');
+  showToast('Account created — signing you in');
+  startSession(username);
+}
+
+function startSession(username) {
+  const role = username === ADMIN_USERNAME ? 'admin' : 'member';
+  currentUser = { username, role };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = '';
+  document.getElementById('user-display').textContent = username;
+  const rb = document.getElementById('role-badge');
+  rb.textContent = role;
+  if (role === 'admin') rb.classList.add('admin');
+  document.getElementById('tab-admin-btn').style.display = role === 'admin' ? '' : 'none';
+  loadUserData();
+  render();
+  document.getElementById('today-label').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+}
+
+function doLogout() {
+  currentUser = null;
+  data = []; nextId = 1;
+  localStorage.removeItem(SESSION_KEY);
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  switchAuthTab('login');
+}
+
+// ─── CHECK FOR PLACEHOLDER CONFIG ───────────────────────────────────────────
+if (firebaseConfig.databaseURL.includes('your-project')) {
+  document.getElementById('firebase-notice').style.display = 'flex';
+}
+
+// Try restoring session on load
+(async function restoreSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (s && s.username) {
+      const users = await getUsers();
+      if (users[s.username]) { startSession(s.username); return; }
+    }
+  } catch(e) {}
+})();
+
+// ─── PER-USER DATA (Firebase) ────────────────────────────────────────────────
+function userDataKey(username) { return 'data/' + username; }
+
+function loadUserData() {
+  // Listen for real-time changes from Firebase
+  onValue(ref(db, userDataKey(currentUser.username)), (snap) => {
+    if (snap.exists()) {
+      const s = snap.val();
+      data   = s.data   || [];
+      nextId = s.nextId || (data.length ? Math.max(...data.map(r => r.id)) + 1 : 1);
+    } else {
+      data = []; nextId = 1;
+    }
+    render();
+    if (activeTab === 'history') renderHistory();
+    if (activeTab === 'admin')   renderAdmin();
+  });
+}
+
+async function save() {
+  try {
+    await set(ref(db, userDataKey(currentUser.username)), { data, nextId });
+    showToast('Saved ✓');
+  } catch(e) { showToast('Could not save — check your connection'); }
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  ['today','history','admin'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tabs-inner .tab').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.trim().toLowerCase().includes(tab) ||
+      (tab === 'admin' && btn.textContent.includes('Admin')) ||
+      (tab === 'today' && btn.textContent.trim() === 'Today') ||
+      (tab === 'history' && btn.textContent.trim() === 'History'));
+  });
+  if (tab === 'history') renderHistory();
+  if (tab === 'admin')   renderAdmin();
+}
+
+// ─── FILTERS / SORT ──────────────────────────────────────────────────────────
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.f === f));
+  render();
+}
+
+function sortBy(col) {
+  sortDir = sortCol === col ? sortDir * -1 : 1;
+  sortCol = col;
+  render();
+}
+
+// ─── BADGES ──────────────────────────────────────────────────────────────────
+function badge(val) {
+  const map = { none: ['badge-none','✓ None'], minor: ['badge-minor','⚠ Minor'], major: ['badge-major','✕ Major'] };
+  const [cls, label] = map[val] || map.none;
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+function noTicketBadge(val) {
+  return val ? `<span class="badge badge-noticket">— No ticket</span>` : '';
+}
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── RENDER TODAY ─────────────────────────────────────────────────────────────
+function render() {
+  if (!currentUser) return;
+  const today = todayStr();
+  const q = (document.getElementById('search')||{value:''}).value.toLowerCase().trim();
+  let rows = data.filter(r => {
+    if (r.date !== today) return false;
+    if (q && !r.order.toLowerCase().includes(q) && !r.ticket.toLowerCase().includes(q)) return false;
+    if (activeFilter === 'important') return r.important;
+    if (activeFilter === 'csr') return r.csr !== 'none';
+    if (activeFilter === 'designer') return r.designer !== 'none';
+    if (activeFilter === 'clean') return r.csr === 'none' && r.designer === 'none';
+    if (activeFilter === 'noticket') return r.noticket;
+    return true;
+  });
+
+  rows.sort((a,b) => {
+    let va = sortCol === 'important' ? (a.important?1:0) : sortCol === 'noticket' ? (a.noticket?1:0) : a[sortCol];
+    let vb = sortCol === 'important' ? (b.important?1:0) : sortCol === 'noticket' ? (b.noticket?1:0) : b[sortCol];
+    return va < vb ? -sortDir : va > vb ? sortDir : 0;
+  });
+
+  ['order','ticket','brand','csr','designer','important','noticket'].forEach(c => {
+    const el = document.getElementById('s-'+c);
+    if (el) el.textContent = sortCol===c ? (sortDir===1?'↑':'↓') : '';
+  });
+
+  const tbody = document.getElementById('tbody');
+  if (!rows.length) {
+    const msg = data.filter(r=>r.date===today).length ? 'No entries match this filter.' : 'No entries yet today. Click <strong>Add entry</strong> to start.';
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state"><div class="empty-icon">📋</div><p>${msg}</p></td></tr>`;
+  } else {
+    tbody.innerHTML = rows.map(r => `
+      <tr class="${r.important?'imp-row':''}">
+        <td class="order-no">${esc(r.order)}</td>
+        <td class="ticket-no">${esc(r.ticket)}</td>
+        <td style="font-size:12px;color:var(--text2)">${esc(r.brand||'—')}</td>
+        <td>${badge(r.csr)}</td>
+        <td>${badge(r.designer)}</td>
+        <td style="text-align:center"><button class="star-btn ${r.important?'on':''}" onclick="toggleImp(${r.id})" title="${r.important?'Remove important':'Mark important'}">★</button></td>
+        <td>${noTicketBadge(r.noticket)}</td>
+        <td><div class="row-actions">
+          <button class="icon-btn" onclick="openEdit(${r.id})">✏ Edit</button>
+          <button class="icon-btn del" onclick="del(${r.id})">🗑 Del</button>
+        </div></td>
+      </tr>`).join('');
+  }
+
+  const todayData = data.filter(r => r.date === today);
+  const imp = todayData.filter(r=>r.important).length;
+  const csrErr = todayData.filter(r=>r.csr!=='none').length;
+  const desErr = todayData.filter(r=>r.designer!=='none').length;
+  const noTkt = todayData.filter(r=>r.noticket).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Today's entries</div><div class="stat-val">${todayData.length}</div></div>
+    <div class="stat-card imp"><div class="stat-label">Important</div><div class="stat-val">${imp}</div></div>
+    <div class="stat-card csr"><div class="stat-label">CSR errors</div><div class="stat-val">${csrErr}</div></div>
+    <div class="stat-card des"><div class="stat-label">Designer errors</div><div class="stat-val">${desErr}</div></div>
+    <div class="stat-card ntk"><div class="stat-label">No ticket</div><div class="stat-val">${noTkt}</div></div>
+  `;
+}
+
+// ─── RENDER HISTORY ───────────────────────────────────────────────────────────
+const todayStr = () => new Date().toISOString().slice(0,10);
+const fmtDate  = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+const fmtTime  = ts => new Date(ts).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+
+function renderHistory() {
+  const body = document.getElementById('history-body');
+  if (!data.length) {
+    body.innerHTML = `<div class="empty-state"><div class="empty-icon">🗂️</div><p>No history yet. Your daily entries will appear here.</p></div>`;
+    return;
+  }
+  const byDate = {};
+  data.forEach(r => { if (!byDate[r.date]) byDate[r.date] = []; byDate[r.date].push(r); });
+  const dates = Object.keys(byDate).sort((a,b) => b.localeCompare(a));
+
+  body.innerHTML = dates.map(d => {
+    const rows = byDate[d];
+    const imp = rows.filter(r=>r.important).length;
+    const csrErr = rows.filter(r=>r.csr!=='none').length;
+    const desErr = rows.filter(r=>r.designer!=='none').length;
+    const noTkt = rows.filter(r=>r.noticket).length;
+    const isToday = d === todayStr();
+    const chips = [
+      csrErr ? `<span class="hs-chip" style="background:var(--red-bg);color:var(--red-text)">⚠ ${csrErr} CSR</span>` : '',
+      desErr ? `<span class="hs-chip" style="background:var(--blue-bg);color:var(--blue-text)">⚠ ${desErr} Designer</span>` : '',
+      imp ? `<span class="hs-chip" style="background:var(--amber-bg);color:var(--amber-text)">★ ${imp} Important</span>` : '',
+      noTkt ? `<span class="hs-chip" style="background:var(--purple-bg);color:var(--purple-text)">— ${noTkt} No ticket</span>` : '',
+    ].filter(Boolean).join('');
+    return `
+    <div class="day-group" id="day-${d}">
+      <div class="day-label">
+        <span>${isToday ? '📅 Today — ' : ''}${fmtDate(d)}</span>
+        <span class="day-count">${rows.length} ${rows.length===1?'entry':'entries'}</span>
+      </div>
+      ${chips ? `<div class="history-summary">${chips}</div>` : ''}
+      <div class="table-card" style="margin-top:8px">
+        <table>
+          <thead><tr>
+            <th>Order #</th><th>Ticket #</th><th>Brand</th><th>CSR error</th><th>Designer error</th>
+            <th style="text-align:center">★</th><th>No ticket</th><th class="date-col">Time added</th>
+          </tr></thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr class="${r.important?'imp-row':''}">
+                <td class="order-no">${esc(r.order)}</td>
+                <td class="ticket-no">${esc(r.ticket)}</td>
+                <td style="font-size:12px;color:var(--text2)">${esc(r.brand||'—')}</td>
+                <td>${badge(r.csr)}</td>
+                <td>${badge(r.designer)}</td>
+                <td style="text-align:center">${r.important?'<span style="color:var(--amber-star);font-size:16px">★</span>':''}</td>
+                <td>${noTicketBadge(r.noticket)}</td>
+                <td class="date-cell">${r.ts ? fmtTime(r.ts) : '—'}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div style="text-align:right;margin-top:6px">
+        <button class="btn" style="font-size:12px;padding:5px 10px" onclick="exportCSV('${d}')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export ${d}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ADMIN VIEW ───────────────────────────────────────────────────────────────
+async function renderAdmin() {
+  if (!currentUser || currentUser.role !== 'admin') return;
+  const users = await getUsers();
+  const usernames = Object.keys(users);
+
+  // Load all user data from Firebase
+  const allDataSnap = await get(ref(db, 'data'));
+  const allDataVal  = allDataSnap.exists() ? allDataSnap.val() : {};
+
+  // Users table
+  document.getElementById('admin-users-table').innerHTML = `
+    <table class="user-table">
+      <thead><tr><th>Username</th><th>Role</th><th>Entries</th><th>Joined</th><th>Action</th></tr></thead>
+      <tbody>${usernames.map(u => {
+        const udata = (allDataVal[u] && allDataVal[u].data) ? allDataVal[u].data : [];
+        const role = u === ADMIN_USERNAME ? 'admin' : 'member';
+        const joined = users[u].createdAt ? new Date(users[u].createdAt).toLocaleDateString() : '—';
+        return `<tr>
+          <td><strong>${esc(u)}</strong></td>
+          <td><span class="role-badge ${role === 'admin' ? 'admin' : ''}">${role}</span></td>
+          <td>${udata.length}</td>
+          <td style="font-size:12px;color:var(--text3)">${joined}</td>
+          <td>${u !== ADMIN_USERNAME ? `<button class="icon-btn del" onclick="adminDeleteUser('${u}')">🗑 Remove</button>` : '—'}</td>
+        </tr>`;
+      }).join('')}
+      ${usernames.length === 0 ? '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:20px">No users yet.</td></tr>' : ''}
+      </tbody>
+    </table>`;
+
+  // All entries from all users
+  let allRows = [];
+  usernames.forEach(u => {
+    const udata = (allDataVal[u] && allDataVal[u].data) ? allDataVal[u].data : [];
+    udata.forEach(row => allRows.push({ ...row, _user: u }));
+  });
+  allRows.sort((a,b) => (b.ts||0) - (a.ts||0));
+
+  if (!allRows.length) {
+    document.getElementById('admin-all-entries').innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>No entries from any user yet.</p></div>`;
+    return;
+  }
+  document.getElementById('admin-all-entries').innerHTML = `
+    <div class="table-card">
+      <table>
+        <thead><tr>
+          <th>User</th><th>Date</th><th>Order #</th><th>Ticket #</th><th>Brand</th><th>CSR</th><th>Designer</th><th>Time</th>
+        </tr></thead>
+        <tbody>${allRows.map(r => `
+          <tr class="${r.important?'imp-row':''}">
+            <td style="font-size:12px;font-weight:600">${esc(r._user)}</td>
+            <td style="font-size:12px;color:var(--text3)">${esc(r.date)}</td>
+            <td class="order-no">${esc(r.order)}</td>
+            <td class="ticket-no">${esc(r.ticket)}</td>
+            <td style="font-size:12px;color:var(--text2)">${esc(r.brand||'—')}</td>
+            <td>${badge(r.csr)}</td>
+            <td>${badge(r.designer)}</td>
+            <td class="date-cell">${r.ts ? fmtTime(r.ts) : '—'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+async function adminDeleteUser(username) {
+  if (!confirm(`Remove user "${username}" and all their entries?`)) return;
+  const users = await getUsers();
+  delete users[username];
+  await saveUsers(users);
+  await remove(ref(db, userDataKey(username)));
+  showToast(`User "${username}" removed`);
+  renderAdmin();
+}
+
+// ─── ENTRY ACTIONS ────────────────────────────────────────────────────────────
+function jumpToDate() {
+  const d = document.getElementById('date-jump').value;
+  const el = document.getElementById('day-' + d);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else showToast('No entries found for that date');
+}
+
+function toggleImp(id) {
+  const r = data.find(r=>r.id===id);
+  if (r) { r.important = !r.important; save(); render(); }
+}
+
+function del(id) {
+  if (!confirm('Delete this entry?')) return;
+  data = data.filter(r=>r.id!==id);
+  save(); render();
+}
+
+function confirmClear() {
+  const today = todayStr();
+  const count = data.filter(r=>r.date===today).length;
+  if (!count) { showToast('No entries today to clear'); return; }
+  if (!confirm(`Clear all ${count} entries from today? Past days are not affected.`)) return;
+  data = data.filter(r=>r.date!==today);
+  save(); render();
+}
+
+function openAdd() {
+  editId = null;
+  document.getElementById('modal-title').textContent = 'Add entry';
+  ['f-order','f-ticket'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-brand').value = '';
+  document.getElementById('f-csr').value = 'none';
+  document.getElementById('f-designer').value = 'none';
+  document.getElementById('f-important').checked = false;
+  document.getElementById('f-noticket').checked = false;
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('f-order').focus(), 60);
+}
+
+function openEdit(id) {
+  const r = data.find(r=>r.id===id);
+  if (!r) return;
+  editId = id;
+  document.getElementById('modal-title').textContent = 'Edit entry';
+  document.getElementById('f-order').value = r.order;
+  document.getElementById('f-ticket').value = r.ticket;
+  document.getElementById('f-brand').value = r.brand || '';
+  document.getElementById('f-csr').value = r.csr;
+  document.getElementById('f-designer').value = r.designer;
+  document.getElementById('f-important').checked = r.important;
+  document.getElementById('f-noticket').checked = r.noticket || false;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+
+document.getElementById('overlay').addEventListener('click', function(e) { if (e.target===this) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(); });
+
+function saveEntry() {
+  const order = document.getElementById('f-order').value.trim();
+  const ticket = document.getElementById('f-ticket').value.trim();
+  if (!order || !ticket) { alert('Order number and ticket number are required.'); return; }
+  const entry = {
+    order, ticket,
+    brand: document.getElementById('f-brand').value,
+    csr: document.getElementById('f-csr').value,
+    designer: document.getElementById('f-designer').value,
+    important: document.getElementById('f-important').checked,
+    noticket: document.getElementById('f-noticket').checked
+  };
+  if (editId !== null) {
+    const idx = data.findIndex(r=>r.id===editId);
+    if (idx !== -1) data[idx] = { ...data[idx], ...entry };
+  } else {
+    data.push({ id: nextId++, date: todayStr(), ts: Date.now(), ...entry });
+  }
+  closeModal(); save(); render();
+}
+
+// ─── EXPOSE GLOBALS (required for type="module") ─────────────────────────────
+window.doLogin = doLogin;
+window.doSignup = doSignup;
+window.doLogout = doLogout;
+window.switchAuthTab = switchAuthTab;
+window.switchTab = switchTab;
+window.setFilter = setFilter;
+window.sortBy = sortBy;
+window.openAdd = openAdd;
+window.openEdit = openEdit;
+window.closeModal = closeModal;
+window.saveEntry = saveEntry;
+window.toggleImp = toggleImp;
+window.del = del;
+window.confirmClear = confirmClear;
+window.exportCSV = exportCSV;
+window.jumpToDate = jumpToDate;
+window.adminDeleteUser = adminDeleteUser;
+window.render = render;
+
+// ─── EXPORT ───────────────────────────────────────────────────────────────────
+function exportCSV(scope) {
+  let rows;
+  const headers = ['Date','Order #','Ticket #','Brand','CSR Error','Designer Error','Important','No Ticket Needed','Time Added'];
+  if (scope === 'today') {
+    rows = data.filter(r => r.date === todayStr());
+  } else if (scope === 'all') {
+    rows = [...data].sort((a,b) => b.date.localeCompare(a.date));
+  } else {
+    rows = data.filter(r => r.date === scope);
+  }
+  if (!rows.length) { showToast('No entries to export'); return; }
+  const csvRows = rows.map(r => [
+    r.date, r.order, r.ticket, r.brand||'', r.csr, r.designer,
+    r.important?'Yes':'No', r.noticket?'Yes':'No',
+    r.ts ? fmtTime(r.ts) : ''
+  ]);
+  const csv = [headers, ...csvRows].map(r => r.map(v=>`"${v}"`).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  const filename = scope === 'all' ? 'orders_all.csv' : `orders_${scope}.csv`;
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = filename;
+  a.click();
+}
+</script>
+</body>
+</html>
